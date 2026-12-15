@@ -262,11 +262,14 @@ const CAT={
   ski:{name:"SkiErg",def:"1000 m"}, push:{name:"Sled Push",def:"50 m · 152 kg"},
   pull:{name:"Sled Pull",def:"50 m · 103 kg"}, burpee:{name:"Burpee Broad Jumps",def:"80 m"},
   row:{name:"Row",def:"1000 m"}, farmer:{name:"Farmers Carry",def:"200 m · 2×24 kg"},
-  lunge:{name:"Sandbag Lunges",def:"100 m · 20 kg"}, wall:{name:"Wall Balls",def:"100 · 6 kg"}
+  lunge:{name:"Sandbag Lunges",def:"100 m · 20 kg"}, wall:{name:"Wall Balls",def:"100 · 6 kg"},
+  box:{name:"Box Jumps",def:"20 reps"}
 };
 const RACE_ORDER=["ski","push","pull","burpee","row","farmer","lunge","wall"];
 function run(m){ return {type:"run",key:"run",name:"Run",target:m+" m",meters:+m}; }
+function runT(m,label){ return {type:"run",key:"run",name:"Run",target:label,meters:+m}; }
 function sta(k,target){ return {type:"station",key:k,name:CAT[k].name,target:target||CAT[k].def}; }
+function ost(name,target){ return {type:"station",key:"x_"+name.toLowerCase().replace(/[^a-z0-9]+/g,"").slice(0,10),name:name,target:target}; }
 function rest(label){ return {type:"rest",key:"rest",name:"Rest",target:label}; }
 function segLabel(s){ return s.type==="run"?("Run "+s.target): s.type==="rest"?("Rest "+s.target): s.name; }
 function segColorVar(t){ return t==="run"?"var(--accent)": t==="rest"?"var(--warn)":"var(--sta)"; }
@@ -282,6 +285,10 @@ function builtinFormats(){
       desc:"Official race — 8×1 km run + 8 stations, in order.", segments:fullSegs()},
     {id:"half", name:"Half Hyrox", isBenchmark:false, builtin:true, group:"Benchmark & test",
       desc:"All 8 stations at 50% — full race weights, half distance/reps — with 800 m runs between.", segments:halfSegs()},
+
+    {id:"hyroxsim", name:"Hyrox-ish Simulation (H)", isBenchmark:false, builtin:true, group:"Benchmark & test", cap:"50:00",
+      desc:"For time · cap 50:00 · RPE 8. 2 rounds of 5×(400 m run + station). Sled push is the swappable station. Retest — compare to prior attempts.",
+      segments:rounds(2,()=>[runT(400,"400 m"),sta("push","2×10 m"),runT(400,"400 m"),sta("lunge","40 m · 20 kg"),runT(400,"400 m"),sta("farmer","50 m · 2×24 kg"),runT(400,"400 m"),sta("burpee","30 m"),runT(400,"400 m"),sta("wall","40 · 6 kg")],null)},
 
     {id:"ladder", name:"Descending Race Ladder", isBenchmark:false, builtin:true, group:"Race-prep sessions", cap:"35:00",
       desc:"Closing Distance — stations in race order, descending runs. For time; RPE 8.",
@@ -314,6 +321,26 @@ function builtinFormats(){
     {id:"fullsim", name:"The Full Sim", isBenchmark:false, builtin:true, group:"Race-prep sessions",
       desc:"4 rounds · 1 km run then one station (sled pull / ski / wall balls / lunges). Zero rest — closest to race day.",
       segments:rounds(4,i=>[run(1000),sta(["pull","ski","wall","lunge"][i])],null)},
+
+    {id:"wallballengine", name:"Wall Ball Engine", isBenchmark:false, builtin:true, group:"Race-prep sessions",
+      desc:"Wall-ball interval drill (100 reps as 10×10 on the 0:30), then 4 rounds of run + lunges + burpees. Breathing rhythm, short breaks. RPE 7–8.",
+      segments:[sta("wall","100 · 6 kg · 10×10 on 0:30"),rest("4 min")].concat(rounds(4,()=>[run(600),sta("lunge","20 m · 20 kg"),sta("burpee","10 reps")],"90 sec"))},
+
+    {id:"easyruntech", name:"Easy Run & Technique", isBenchmark:false, builtin:true, group:"Race-prep sessions",
+      desc:"Easy aerobic run, burpee-broad-jump technique, short strength block. Recovery / base building. RPE 4–5.",
+      segments:[runT(6000,"6 km · easy")].concat(rounds(4,()=>[sta("burpee","10 m · technique")],"60 sec")).concat([ost("Hip Thrust","3 × 10"),ost("Split Squats","3 × 8 / leg"),ost("Pull — rows / pull-ups","3 × 8–10")])},
+
+    {id:"steady4", name:"Steady 4 Rounds", isBenchmark:false, builtin:true, group:"Race-prep sessions",
+      desc:"4 rounds for time, steady. 800 m run (or 1000 m row / 40 cal bike), then the round's station. Prep: 12 min technique — burpee broad jumps 3×5 + sandbag lunges 3×10 m, alternating every 3 min.",
+      segments:[runT(800,"800 m"),sta("push","2×12.5 m"),runT(800,"800 m"),sta("lunge","20 reps · 20 kg"),runT(800,"800 m"),sta("wall","20 · 6 kg"),runT(800,"800 m"),sta("row","250 m")]},
+
+    {id:"engine4", name:"Engine: 4 Rounds Strong", isBenchmark:false, builtin:true, group:"Race-prep sessions", cap:"40:00",
+      desc:"4 rounds for time · 40 min cap · steady-hard (RPE 7), last round strong. Warm-up: 8 min easy build + 1 round of each station at 50%. Row swaps for 50/38 cal air bike.",
+      segments:rounds(4,()=>[sta("row","1250 m"),sta("box","20 reps"),sta("wall","20 · 6 kg → 3.0 m"),sta("burpee","10 reps")],null)},
+
+    {id:"longaerobic", name:"Engine: Long Aerobic", isBenchmark:false, builtin:true, group:"Race-prep sessions", cap:"45:00",
+      desc:"5 rounds for time · 45 min cap · steady. Warm-up: 8 min easy build + 1 round of each station at 50%. Run swaps for 1250 m row / 50-38 cal bike.",
+      segments:rounds(5,()=>[runT(1000,"1000 m"),sta("row","500 m"),sta("wall","15 · 6 kg → 3.0 m"),sta("farmer","60 m · 2×24 kg")],null)},
 
     {id:"run1k", name:"1K Race-Pace Repeats", isBenchmark:false, builtin:true, group:"Run block",
       desc:"6 × 1 km at goal Hyrox run pace · 90 s jog rest. The most race-specific run you can do.",
@@ -352,6 +379,11 @@ function fmtDate(ts){ return new Date(ts).toLocaleDateString(undefined,{day:"2-d
 function capMs(cap){ if(!cap) return null; const m=/^(\d{1,2}):(\d{2})$/.exec(cap.trim()); return m? (+m[1]*60+ +m[2])*1000 : null; }
 function segSummary(segs){ return segs.map(segLabel).join(" → "); }
 function uid(){ return "c"+Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+let editMode=false;
+function parseClock(str){ if(str==null) return null; str=(""+str).trim(); let m=/^(\d+):(\d{1,2})$/.exec(str); if(m) return (+m[1]*60 + +m[2])*1000; m=/^(\d+)$/.exec(str); if(m) return +m[1]*1000; return null; }
+function recalcSession(s){ s.totalMs=s.segments.reduce((a,b)=>a+(b.splitMs||0),0); s.capHit=!!(s.cap&&s.totalMs>s.cap); }
+function deltaTag(d){ if(d==null) return ""; if(d===0) return '<span style="color:var(--muted)">±0</span>';
+  const faster=d<0; return '<span style="color:'+(faster?"var(--ok)":"var(--warn)")+'">'+(faster?"−":"+")+fmt(Math.abs(d))+'</span>'; }
 
 /* ---------- Live Timer engine ---------- */
 const T={
@@ -377,7 +409,9 @@ const T={
   },
   elapsed(){ const end=this.paused? this.pauseStart : Date.now(); return Math.max(0,end-this.startEpoch-this.pausedAccum); },
   segElapsed(){ return Math.max(0,this.elapsed()-this.laps.reduce((a,b)=>a+b,0)); },
-  lap(){ if(!this.active) return; this.laps.push(this.segElapsed()); this.idx++; this.persist();
+  lap(){ if(!this.active) return; const se=this.segElapsed();
+    if(se<5000){ const s=this.segs[this.idx]; if(!confirm("Only "+fmt(se)+" on “"+segLabel(s)+"”.\nEnd this segment already?")) return; }
+    this.laps.push(se); this.idx++; this.persist();
     if(this.idx>=this.segs.length) this.finish(); else this.refresh(); },
   undo(){ if(!this.laps.length) return; this.laps.pop(); this.idx--; this.persist(); this.refresh(); },
   togglePause(){ if(this.paused){ this.pausedAccum+=Date.now()-this.pauseStart; this.paused=false; } else { this.pauseStart=Date.now(); this.paused=true; } this.persist(); this.refresh(); },
@@ -462,16 +496,22 @@ const T={
     o.appendChild(rpe);
     const note=el("input"); note.placeholder="Note (optional) — how it felt, loads…"; note.style.cssText="width:100%;margin-bottom:10px";
     o.appendChild(note);
+    const hasWall=segs.some(s=>s.key==="wall"), hasBBJ=segs.some(s=>s.key==="burpee");
+    let wsI=null,bjI=null;
+    if(hasWall){ wsI=el("input"); wsI.type="number"; wsI.inputMode="numeric"; wsI.placeholder="Unbroken wall-ball sets (optional)"; wsI.style.cssText="width:100%;margin-bottom:10px"; o.appendChild(wsI); }
+    if(hasBBJ){ bjI=el("input"); bjI.type="number"; bjI.inputMode="numeric"; bjI.placeholder="Jumps per burpee-broad-jump length (optional)"; bjI.style.cssText="width:100%;margin-bottom:10px"; o.appendChild(bjI); }
     const saveBtn=el("button","lap","Save session");
-    saveBtn.onclick=()=>{ this.commit(segs,totalMs,chosen,note.value.trim(),capHit); };
+    saveBtn.onclick=()=>{ this.commit(segs,totalMs,chosen,note.value.trim(),capHit,{wallSets:wsI&&wsI.value!==""?+wsI.value:null, bbjJumps:bjI&&bjI.value!==""?+bjI.value:null}); };
     o.appendChild(saveBtn);
     const disc=el("div","ctrls"); const db=el("button","btn warn","Discard"); db.style.width="100%";
     db.onclick=()=>{ if(confirm("Discard this session? It won't be saved.")){ this.abort(); } };
     disc.appendChild(db); o.appendChild(disc);
   },
-  commit(segs,totalMs,rpe,note,capHit){
+  commit(segs,totalMs,rpe,note,capHit,extra){
+    extra=extra||{};
     state.sessions.push({ id:uid(), ts:Date.now(), formatId:this.fmt.id, formatName:this.fmt.name,
-      isBenchmark:!!this.fmt.isBenchmark, segments:segs, totalMs, cap:this.cap||null, capHit:!!capHit, rpe:rpe||null, note:note||"" });
+      isBenchmark:!!this.fmt.isBenchmark, segments:segs, totalMs, cap:this.cap||null, capHit:!!capHit, rpe:rpe||null, note:note||"",
+      wallSets:(extra.wallSets??null), bbjJumps:(extra.bbjJumps??null) });
     save(); this.clearLive(); this.close(); toast("Session saved ✓"); activeTab="history"; render();
   },
   abort(){ this.active=false; this.stopLoop(); wakeOff(); this.clearLive(); this.close(); render(); },
@@ -668,25 +708,42 @@ function viewHistory(){
   m.appendChild(c);
   return m;
 }
-function openSession(id){
+function openSession(id,keepEdit){
+  if(!keepEdit) editMode=false;
   const s=state.sessions.find(x=>x.id===id); if(!s) return;
+  const prev=state.sessions.filter(x=>x.formatId===s.formatId && x.ts<s.ts).sort((a,b)=>b.ts-a.ts)[0]||null;
+  const totDelta=prev?s.totalMs-prev.totalMs:null;
   const m=el("div");
   m.appendChild(el("h1",null,"Session"));
   const head=el("div","card");
   head.innerHTML=`<div class="eyebrow">${fmtDate(s.ts)} · ${new Date(s.ts).toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"})}</div>
     <h2>${s.formatName}${s.isBenchmark?' <span class="bench">Benchmark</span>':''}</h2>
     <div class="total" style="font-size:52px;text-align:left;margin:4px 0;color:${s.capHit?"var(--warn)":"var(--text)"}">${fmt(s.totalMs)}</div>
-    <p class="sub">${s.cap?("Cap "+fmt(s.cap)+(s.capHit?" · over":" · under ✓")+" · "):""}${s.rpe?("RPE "+s.rpe):""}</p>`;
+    <p class="sub">${s.cap?("Cap "+fmt(s.cap)+(s.capHit?" · over":" · under ✓")+" · "):""}${s.rpe?("RPE "+s.rpe):""}${prev?(' · vs '+fmtDate(prev.ts)+' '+deltaTag(totDelta)):""}</p>
+    ${prev?'<p class="note">Right column compares each split to your last '+s.formatName+' ('+fmtDate(prev.ts)+'). Green = faster.</p>':""}
+    ${editMode?'<p class="note" style="color:var(--accent)">Edit mode — tap any split to correct its time.</p>':""}`;
   let cum=0;
-  s.segments.forEach(seg=>{ cum+=seg.splitMs||0; const r=el("div","splitrow");
-    r.innerHTML=`<span class="si ${segClass(seg.type)}"></span><span class="sl">${segLabel(seg)}${seg.type==="station"?(' <span style="color:var(--faint)">'+seg.target+'</span>'):""}</span><span class="ss">${fmt(seg.splitMs)}</span><span class="sc">${fmt(cum)}</span>`;
+  s.segments.forEach((seg,i)=>{ cum+=seg.splitMs||0;
+    const pSeg=prev&&prev.segments[i]&&prev.segments[i].key===seg.key?prev.segments[i]:null;
+    const d=pSeg&&seg.splitMs!=null&&pSeg.splitMs!=null?seg.splitMs-pSeg.splitMs:null;
+    const r=el("div","splitrow");
+    r.innerHTML=`<span class="si ${segClass(seg.type)}"></span><span class="sl">${segLabel(seg)}${seg.type==="station"?(' <span style="color:var(--faint)">'+seg.target+'</span>'):""}</span><span class="ss"${editMode?' style="color:var(--accent);text-decoration:underline"':""}>${fmt(seg.splitMs)}</span><span class="sc">${d!=null?deltaTag(d):fmt(cum)}</span>`;
+    if(editMode){ r.style.cursor="pointer"; r.onclick=()=>{
+      const inp=prompt("New time for “"+segLabel(seg)+"” (mm:ss)", seg.splitMs!=null?fmt(seg.splitMs):"");
+      if(inp==null) return; const ms=parseClock(inp);
+      if(ms==null){ toast("Use mm:ss, e.g. 6:00",true); return; }
+      seg.splitMs=ms; recalcSession(s); save(); toast("Split updated ✓"); openSession(id,true);
+    }; }
     head.appendChild(r); });
+  const extra=[]; if(s.wallSets!=null) extra.push("Unbroken WB sets: "+s.wallSets); if(s.bbjJumps!=null) extra.push("Jumps / BBJ length: "+s.bbjJumps);
+  if(extra.length) head.appendChild(el("p","note",extra.join(" · ")));
   if(s.note) head.appendChild(el("p","note",'“'+s.note+'”'));
   m.appendChild(head);
   const row=el("div","frow");
-  const back=el("button","btn ghost","← Back"); back.onclick=()=>{ activeTab="history"; render(); };
-  const del=el("button","btn warn","Delete"); del.onclick=()=>{ if(confirm("Delete this session?")){ state.sessions=state.sessions.filter(x=>x.id!==id); save(); activeTab="history"; render(); } };
-  row.appendChild(back); row.appendChild(del); m.appendChild(row);
+  const back=el("button","btn ghost","← Back"); back.onclick=()=>{ editMode=false; activeTab="history"; render(); };
+  const edit=el("button","btn ghost",editMode?"✓ Done":"✎ Edit splits"); edit.onclick=()=>{ editMode=!editMode; openSession(id,true); };
+  const del=el("button","btn warn","Delete"); del.onclick=()=>{ if(confirm("Delete this session?")){ state.sessions=state.sessions.filter(x=>x.id!==id); save(); editMode=false; activeTab="history"; render(); } };
+  row.appendChild(back); row.appendChild(edit); row.appendChild(del); m.appendChild(row);
   const v=$("#view"); v.innerHTML=""; v.appendChild(m); window.scrollTo(0,0);
 }
 
