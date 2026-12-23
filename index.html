@@ -342,6 +342,10 @@ function builtinFormats(){
       desc:"5 rounds for time · 45 min cap · steady. Warm-up: 8 min easy build + 1 round of each station at 50%. Run swaps for 1250 m row / 50-38 cal bike.",
       segments:rounds(5,()=>[runT(1000,"1000 m"),sta("row","500 m"),sta("wall","15 · 6 kg → 3.0 m"),sta("farmer","60 m · 2×24 kg")],null)},
 
+    {id:"enginerounds", name:"Engine Rounds", isBenchmark:false, builtin:true, group:"Race-prep sessions",
+      desc:"4 rounds · 90 s rest between rounds. Run, SkiErg, lunges, row, burpees — steady race effort, knee-friendly volume. RPE 7. ~40 min main (60 with warm-up/cool-down). Target ~8:30/round, runs ~4:20–4:25/800 m, round 4 no slower than round 1. Warm-up 10 min: easy bike/row + leg swings + 10 squats + 10 walking lunges. Cool-down 10 min: easy walk/spin + hip/quad/adductor stretch.",
+      segments:rounds(4,()=>[run(800),sta("ski","20/16 cal"),sta("lunge","10 m · 20 kg"),sta("row","20/16 cal"),sta("burpee","5 reps")],"90 sec")},
+
     {id:"run1k", name:"1K Race-Pace Repeats", isBenchmark:false, builtin:true, group:"Run block",
       desc:"6 × 1 km at goal Hyrox run pace · 90 s jog rest. The most race-specific run you can do.",
       segments:rounds(6,()=>[run(1000)],"90 sec")},
